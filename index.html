@@ -2,7 +2,7 @@
 <html lang="es-NI" class="nojs">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-OTf5De/xiHGHfAFW5vAwaG4XXAlLS5ka9V/+CSQnwpM=' 'sha256-rvmWxbY4IOG1ZllJrDq/N5rZR0wrriJYlDKJlb1UaEk=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-OTf5De/xiHGHfAFW5vAwaG4XXAlLS5ka9V/+CSQnwpM=' 'sha256-s4H232D2GecR6co9WkgHur3xEOxze2bZsT0PqY1gH9M=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
@@ -216,18 +216,12 @@ svg.chart .seg.on{stroke:#1d2433;stroke-width:3}
   #toasts{bottom:96px}
   .leyenda{grid-template-columns:1fr}
 }
-.combo{position:relative}
-.combo label{margin-bottom:4px}
-.combo-in{position:relative}
-.combo-in input{padding-right:40px}
+.catfiltro .combo-in{position:relative}
+.catfiltro .combo-in input{padding-right:40px}
+.catfiltro select{margin-top:6px}
+#anCatQ::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
 .combo-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:16px;color:var(--muted);min-width:34px;min-height:34px;border-radius:8px;cursor:pointer}
 .combo-x:hover{background:var(--soft)}
-.combo-list{position:absolute;z-index:45;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:1px solid #b9c2ce;border-radius:10px;box-shadow:0 10px 24px rgba(16,24,40,.18);max-height:300px;overflow:auto}
-.combo-list li{display:flex;align-items:center;gap:8px;padding:9px 8px;border-radius:8px;cursor:pointer;font-size:14.5px}
-.combo-list li .grow{flex:1;min-width:0}
-.combo-list li[aria-selected=true],.combo-list li:hover{background:var(--pri-soft)}
-.combo-list li.vacio{cursor:default;color:var(--muted)}
-.combo-list li.vacio:hover{background:none}
 .tip{position:fixed;z-index:80;background:#1d2433;color:#fff;padding:8px 11px;border-radius:9px;font-size:13.5px;line-height:1.45;white-space:pre-line;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.28);max-width:260px}
 svg.chart .col-hit{cursor:pointer}
 svg.chart .col-hit.act{fill:rgba(15,110,106,.12)}
@@ -292,7 +286,7 @@ setTimeout(function(){ if(document.getElementById('cargando')) document.document
    ===================================================================== */
 'use strict';
 (function(){
-const SCHEMA_VERSION=2, APP_VERSION='1.4.0', TASA_DEFECTO=36.6243, DB_NAME='mis-gastos-personal', APP_TAG='mis-gastos';
+const SCHEMA_VERSION=2, APP_VERSION='1.4.1', TASA_DEFECTO=36.6243, DB_NAME='mis-gastos-personal', APP_TAG='mis-gastos';
 const SHEETJS_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 const MON={NIO:{s:'C$',n:'Córdobas (C$)'},USD:{s:'US$',n:'Dólares (US$)'}};
 const MONEDAS=['NIO','USD'];
@@ -1431,7 +1425,10 @@ VISTAS.analisis=()=>{
       <label>Hasta<input type="date" data-ch="anFecha" data-k="hasta" value="${esc(a.rango==='custom'?a.hasta:r.h)}"></label>
       <label>Vista de moneda<select data-ch="an" data-k="moneda"><option value="AMBAS">Ambas por separado</option><option value="NIO" ${a.moneda==='NIO'?'selected':''}>Solo C$</option><option value="USD" ${a.moneda==='USD'?'selected':''}>Solo US$</option><option value="TODO_NIO" ${a.moneda==='TODO_NIO'?'selected':''}>Todo en C$ (convierte US$)</option><option value="TODO_USD" ${a.moneda==='TODO_USD'?'selected':''}>Todo en US$ (convierte C$)</option></select></label>
       <label>Tipo<select data-ch="an" data-k="tipo"><option value="todos">Gastos e ingresos</option><option value="gasto" ${a.tipo==='gasto'?'selected':''}>Solo gastos</option><option value="ingreso" ${a.tipo==='ingreso'?'selected':''}>Solo ingresos</option></select></label>
-      <div class="combo"><label for="anCatQ">Categoría</label><div class="combo-in"><input id="anCatQ" type="text" role="combobox" aria-expanded="false" aria-controls="anCatList" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Todas · escribe para buscar" value="${esc(etiquetaCatAn(a.cat))}"><button type="button" class="combo-x" data-act="anCatLimpiar" aria-label="Quitar filtro de categoría" ${a.cat?'':'hidden'}>✕</button></div><ul id="anCatList" class="combo-list" role="listbox" aria-label="Categorías" hidden></ul></div>
+      <div class="catfiltro"><label for="anCatSel">Categoría</label>
+        <div class="combo-in"><input type="search" id="anCatQ" data-in="anCatQ" value="${esc(a.catQ||'')}" placeholder="🔎 Buscar…" aria-label="Buscar categoría" aria-controls="anCatSel" autocomplete="off" spellcheck="false" enterkeyhint="search"><button type="button" class="combo-x" data-act="anCatQLimpiar" aria-label="Borrar búsqueda de categoría" ${a.catQ?'':'hidden'}>✕</button></div>
+        <select id="anCatSel" data-ch="an" data-k="cat">${opcionesCatAn(a.cat,a.catQ)}</select>
+        <p class="hint" id="anCatCnt" aria-live="polite">${textoCntCat(a.catQ)}</p></div>
       <label>Etiqueta<select data-ch="an" data-k="etiqueta"><option value="">Todas</option>${etqs.map(t=>`<option value="${esc(t)}" ${a.etiqueta===t?'selected':''}>#${esc(t)}</option>`).join('')}</select></label>
       <label>Cuenta compartida<select data-ch="an" data-k="cuenta"><option value="">Todas / ninguna</option>${S.cuentas.map(c=>`<option value="${esc(c.id)}" ${a.cuenta===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></label>
       <label class="grow">Texto<input type="search" data-in="anQ" value="${esc(a.q)}" placeholder="Buscar en notas, categorías, etiquetas…" autocomplete="off"></label>
@@ -1439,47 +1436,42 @@ VISTAS.analisis=()=>{
     <p class="hint">"Solo C$", "Solo US$" y "Ambas por separado" <b>no convierten</b>. "Todo en C$" y "Todo en US$" convierten cada movimiento con su propia tasa o, si no la tiene, con la tasa predeterminada US$ 1 = C$ ${esc(fmtTasa(tasaDefecto()))} (editable en Ajustes). Los saldos de cuentas compartidas nunca se convierten. El filtro "Cuenta compartida" muestra los gastos personales registrados como "mi parte".</p>
     <div class="acciones"><button class="btn" data-act="expPDF">🖨️ PDF (imprimir)</button><button class="btn" data-act="expXLSX">📗 Excel (XLSX)</button><button class="btn" data-act="expHTML">🌐 Reporte HTML</button><button class="btn sm" data-act="anLimpiar">Limpiar filtros</button></div>
   </section><div id="anRes" aria-live="polite"></div>`;
-  enlazarComboCat();
   pintarAnalisis();
 };
-/* Buscador de categorías: filtra mientras escribes (sin importar tildes ni mayúsculas) */
-function etiquetaCatAn(id){ const c=id?catDe(id):null; if(!c) return ''; const p=c.padreId?catDe(c.padreId):null; return c.emoji+' '+(p?p.nombre+' › ':'')+c.nombre; }
-function buscarCatsAn(q){
-  const toks=norm(q).split(/\s+/).filter(Boolean), out=[];
-  for(const tipo of ['gasto','ingreso']) for(const t of catsTop(tipo,true)){
-    if(toks.every(k=>norm(t.nombre+' '+tipo).includes(k))) out.push({id:t.id,emoji:t.emoji,nombre:t.nombre,padre:'',tipo});
-    for(const sc of subcats(t.id,true)) if(toks.every(k=>norm(sc.nombre+' '+t.nombre+' '+tipo).includes(k))) out.push({id:sc.id,emoji:sc.emoji,nombre:sc.nombre,padre:t.nombre,tipo});
+/* Lista de categorías de Análisis con buscador: las opciones se filtran mientras escribes
+   (sin importar tildes ni mayúsculas). Si coincide una categoría, se muestran también sus subcategorías;
+   si coincide solo una subcategoría, se muestra con su categoría para dar contexto. La opción elegida nunca desaparece. */
+function filtroCats(q){
+  const toks=norm(q).split(/\s+/).filter(Boolean), ok=t=>toks.every(k=>norm(t).includes(k)), res={gasto:[],ingreso:[]}; let n=0;
+  for(const tipo of ['gasto','ingreso']) for(const c of catsTop(tipo,true)){
+    const subs=subcats(c.id,true), topOk=!toks.length||ok(c.nombre+' '+tipo);
+    const sm=subs.filter(x=>topOk||ok(x.nombre+' '+c.nombre+' '+tipo));
+    if(topOk||sm.length){ res[tipo].push({c,subs:sm,topOk}); n+=(topOk?1:0)+sm.length; }
   }
-  return out;
+  return {res,n,q:toks.length};
 }
-function enlazarComboCat(){
-  const inp=$('#anCatQ'), ul=$('#anCatList'); if(!inp||!ul) return;
-  let items=[], act=-1; const LIM=60;
-  const cerrar=()=>{ ul.hidden=true; inp.setAttribute('aria-expanded','false'); inp.removeAttribute('aria-activedescendant'); act=-1; };
-  const marcar=i=>{ act=i; $$('li[role=option]',ul).forEach((li,k)=>li.setAttribute('aria-selected',String(k===i)));
-    const li=$('#anOpt'+i); if(li){ inp.setAttribute('aria-activedescendant',li.id); li.scrollIntoView({block:'nearest'}); } else inp.removeAttribute('aria-activedescendant'); };
-  const pintar=()=>{
-    const q=inp.value===etiquetaCatAn(S.an.cat)?'':inp.value.trim();
-    const res=buscarCatsAn(q); items=[{id:'',emoji:'✱',nombre:'Todas las categorías',padre:'',tipo:''},...res.slice(0,LIM)];
-    ul.innerHTML=items.map((it,i)=>`<li role="option" id="anOpt${i}" data-id="${esc(it.id)}" aria-selected="false"><span aria-hidden="true">${esc(it.emoji)}</span><span class="grow">${it.padre?`<small class="muted">${esc(it.padre)} ›</small> `:''}${esc(it.nombre)}</span>${it.tipo?`<small class="muted">${it.tipo==='gasto'?'Gasto':'Ingreso'}</small>`:''}</li>`).join('')
-      +(res.length?'':`<li class="vacio" aria-disabled="true">Ninguna categoría coincide con «${esc(q)}»</li>`)
-      +(res.length>LIM?`<li class="vacio" aria-disabled="true">… y ${res.length-LIM} más: sigue escribiendo</li>`:'');
-    ul.hidden=false; inp.setAttribute('aria-expanded','true'); marcar(q&&res.length?1:-1);
-  };
-  const elegir=id=>{ S.an.cat=id||''; S.an.sel=null; S.an.detLim=50; inp.value=etiquetaCatAn(S.an.cat); const x=$('.combo-x'); if(x) x.hidden=!S.an.cat; cerrar(); pintarAnalisis(); };
-  inp.addEventListener('focus',()=>{ inp.select(); pintar(); });
-  inp.addEventListener('input',pintar);
-  inp.addEventListener('keydown',e=>{
-    if(e.key==='ArrowDown'){ e.preventDefault(); if(ul.hidden) pintar(); marcar(Math.min(act+1,items.length-1)); }
-    else if(e.key==='ArrowUp'){ e.preventDefault(); marcar(Math.max(act-1,0)); }
-    else if(e.key==='Enter'){ e.preventDefault(); if(act>=0&&items[act]) elegir(items[act].id); }
-    else if(e.key==='Escape'){ inp.value=etiquetaCatAn(S.an.cat); cerrar(); }
-  });
-  inp.addEventListener('blur',()=>setTimeout(()=>{ if(document.activeElement!==inp){ cerrar(); inp.value=etiquetaCatAn(S.an.cat); } },150));
-  ul.addEventListener('mousedown',e=>e.preventDefault());
-  ul.addEventListener('click',e=>{ const li=e.target.closest('li[role=option]'); if(li) elegir(li.dataset.id); });
+function opcionesCatAn(sel,q){
+  const {res}=filtroCats(q||''); const selC=sel?catDe(sel):null;
+  const op=(c,sub)=>`<option value="${esc(c.id)}" ${sel===c.id?'selected':''}>${sub?'&nbsp;&nbsp;&nbsp;↳ '+esc(c.nombre):esc(c.emoji+' '+c.nombre)}${c.oculta?' (oculta)':''}</option>`;
+  if(selC){ /* mantener visible la opción elegida aunque no coincida con la búsqueda */
+    const top=selC.padreId?catDe(selC.padreId):selC, L=res[top.tipo]; let g=L.find(x=>x.c.id===top.id);
+    if(!g){ g={c:top,subs:[],topOk:true}; L.push(g); L.sort((x,y)=>ordCat(x.c,y.c)); }
+    if(selC.padreId&&!g.subs.some(x=>x.id===selC.id)){ g.subs.push(selC); g.subs.sort(ordCat); }
+  }
+  const grp=(tipo,et)=>res[tipo].length?`<optgroup label="${et}">${res[tipo].map(g=>op(g.c,false)+g.subs.map(x=>op(x,true)).join('')).join('')}</optgroup>`:'';
+  const cuerpo=grp('gasto','Gastos')+grp('ingreso','Ingresos');
+  return `<option value="">Todas</option>`+(cuerpo||'<option value="" disabled>Ninguna categoría coincide</option>');
 }
-ACT.anCatLimpiar=()=>{ S.an.cat=''; S.an.sel=null; S.an.detLim=50; VISTAS.analisis(); };
+function textoCntCat(q){ if(!q||!q.trim()) return ''; const {n}=filtroCats(q); return n?`${n} coincidencia${n===1?'':'s'}: abre la lista para elegir.`:'Ninguna categoría coincide con la búsqueda.'; }
+function refrescarListaCat(){
+  const sel=$('#anCatSel'); if(!sel) return;
+  sel.innerHTML=opcionesCatAn(S.an.cat,S.an.catQ); sel.value=S.an.cat||'';
+  const x=$('#anCatQ')&&$('#anCatQ').parentElement.querySelector('.combo-x'); if(x) x.hidden=!S.an.catQ;
+  const c=$('#anCatCnt'); if(c) c.textContent=textoCntCat(S.an.catQ);
+}
+IN.anCatQ=debounce(t=>{ S.an.catQ=t.value; refrescarListaCat(); },120);
+main.addEventListener('keydown',e=>{ if(e.target.id==='anCatQ'&&e.key==='Enter'){ e.preventDefault(); const sel=$('#anCatSel'); try{ sel.showPicker(); }catch(_){ sel.focus(); } } });
+ACT.anCatQLimpiar=()=>{ S.an.catQ=''; const q=$('#anCatQ'); if(q){ q.value=''; q.focus(); } refrescarListaCat(); };
 function pintarAnalisis(){
   const t0=performance.now(); const A=calcAnalisis(); const a=S.an; const box=$('#anRes'); if(!box) return;
   const mons=A.cons?[A.cons]:a.moneda==='AMBAS'?MONEDAS:[a.moneda];
