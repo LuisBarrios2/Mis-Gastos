@@ -2,7 +2,7 @@
 <html lang="es-NI" class="nojs">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-OTf5De/xiHGHfAFW5vAwaG4XXAlLS5ka9V/+CSQnwpM=' 'sha256-s4H232D2GecR6co9WkgHur3xEOxze2bZsT0PqY1gH9M=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-OTf5De/xiHGHfAFW5vAwaG4XXAlLS5ka9V/+CSQnwpM=' 'sha256-9j2P8K1S/uyrfJnYO9cGHvzizcov5tvmjTz18fgVSUc=' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
@@ -216,10 +216,22 @@ svg.chart .seg.on{stroke:#1d2433;stroke-width:3}
   #toasts{bottom:96px}
   .leyenda{grid-template-columns:1fr}
 }
-.catfiltro .combo-in{position:relative}
-.catfiltro .combo-in input{padding-right:40px}
-.catfiltro select{margin-top:6px}
-#anCatQ::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+.combo-in{position:relative}
+.combo-in input{padding-right:40px}
+#scQ::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+.selbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;margin-top:4px;padding:8px 10px;border:1px solid #b9c2ce;border-radius:10px;background:#fff;font:inherit;font-size:15px;color:var(--ink);text-align:left;cursor:pointer}
+.selbtn .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.selbtn:focus{border-color:var(--pri)}
+.sc-top{position:sticky;top:0;z-index:2;background:#fff;padding:8px 0 6px;margin:0 -2px}
+.sc-top .hint{margin:8px 2px 0}
+.sc-list{list-style:none;margin:0;padding:0}
+.sc-list li.grp{font-weight:700;color:var(--muted);font-size:13px;letter-spacing:.03em;text-transform:uppercase;padding:14px 6px 6px}
+.sc-list label.opt{display:flex;align-items:center;gap:12px;margin:0;padding:13px 8px;border-bottom:1px solid var(--line);font-size:16px;font-weight:500;color:var(--ink);cursor:pointer}
+.sc-list label.opt.sub{padding-left:30px}
+.sc-list label.opt:hover{background:var(--soft)}
+.sc-list label.opt .grow{flex:1;min-width:0}
+.sc-list input[type=checkbox]{width:22px;height:22px;flex:0 0 22px}
+.sc-list li.vacio{padding:16px 8px;color:var(--muted)}
 .combo-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:16px;color:var(--muted);min-width:34px;min-height:34px;border-radius:8px;cursor:pointer}
 .combo-x:hover{background:var(--soft)}
 .tip{position:fixed;z-index:80;background:#1d2433;color:#fff;padding:8px 11px;border-radius:9px;font-size:13.5px;line-height:1.45;white-space:pre-line;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.28);max-width:260px}
@@ -286,7 +298,7 @@ setTimeout(function(){ if(document.getElementById('cargando')) document.document
    ===================================================================== */
 'use strict';
 (function(){
-const SCHEMA_VERSION=2, APP_VERSION='1.4.1', TASA_DEFECTO=36.6243, DB_NAME='mis-gastos-personal', APP_TAG='mis-gastos';
+const SCHEMA_VERSION=2, APP_VERSION='1.5.0', TASA_DEFECTO=36.6243, DB_NAME='mis-gastos-personal', APP_TAG='mis-gastos';
 const SHEETJS_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 const MON={NIO:{s:'C$',n:'Córdobas (C$)'},USD:{s:'US$',n:'Dólares (US$)'}};
 const MONEDAS=['NIO','USD'];
@@ -789,7 +801,7 @@ async function cargarPerfil(id){
   await asegurarCategoriaMoto(pid,cats);
   S.cats=cats; S.catMap=new Map(cats.map(c=>[c.id,c])); S.movs=movs.sort(cmpMov);
   S.cuentas=cuentas.sort((a,b)=>(a.creado||0)-(b.creado||0)); S.gcomp=gc; S.txt=new Map();
-  S.cuentaAbierta=null; S.an.sel=null; S.an.cat=''; S.an.etiqueta=''; S.an.cuenta='';
+  S.cuentaAbierta=null; S.an.sel=null; S.an.cat=''; S.an.cats=[]; S.an.etiqueta=''; S.an.cuenta='';
   pintarSelectorPerfil(); render();
 }
 function pintarSelectorPerfil(){
@@ -1324,9 +1336,10 @@ function bloquePromedio(P,mon,A,estatico){
 }
 function calcAnalisis(an){
   an=an||S.an; const {d,h}=rangoFechas(an); const toks=norm(an.q).split(/\s+/).filter(Boolean);
-  const catSel=an.cat?catDe(an.cat):null, esSub=!!(catSel&&catSel.padreId);
+  const selC=catsSel(an).map(catDe).filter(Boolean), selTop=new Set(selC.filter(c=>!c.padreId).map(c=>c.id)), selSub=new Set(selC.filter(c=>c.padreId).map(c=>c.id));
+  const catSel=selC.length===1?selC[0]:null;
   const lista=S.movs.filter(m=>(!d||m.fecha>=d)&&(!h||m.fecha<=h)&&(an.tipo==='todos'||m.tipo===an.tipo)
-    &&(!an.cat||(esSub?m.subcategoriaId===an.cat:m.categoriaId===an.cat))&&(!monSola(an.moneda)||m.moneda===an.moneda)
+    &&(!selC.length||selTop.has(m.categoriaId)||selSub.has(m.subcategoriaId))&&(!monSola(an.moneda)||m.moneda===an.moneda)
     &&(!an.etiqueta||(m.etiquetas||[]).includes(an.etiqueta))&&(!an.cuenta||m.cuentaCompId===an.cuenta)&&(!toks.length||toks.every(t=>textoMov(m).includes(t))));
   const agruparSub=!!(catSel&&!catSel.padreId);
   const porMon={};
@@ -1425,10 +1438,7 @@ VISTAS.analisis=()=>{
       <label>Hasta<input type="date" data-ch="anFecha" data-k="hasta" value="${esc(a.rango==='custom'?a.hasta:r.h)}"></label>
       <label>Vista de moneda<select data-ch="an" data-k="moneda"><option value="AMBAS">Ambas por separado</option><option value="NIO" ${a.moneda==='NIO'?'selected':''}>Solo C$</option><option value="USD" ${a.moneda==='USD'?'selected':''}>Solo US$</option><option value="TODO_NIO" ${a.moneda==='TODO_NIO'?'selected':''}>Todo en C$ (convierte US$)</option><option value="TODO_USD" ${a.moneda==='TODO_USD'?'selected':''}>Todo en US$ (convierte C$)</option></select></label>
       <label>Tipo<select data-ch="an" data-k="tipo"><option value="todos">Gastos e ingresos</option><option value="gasto" ${a.tipo==='gasto'?'selected':''}>Solo gastos</option><option value="ingreso" ${a.tipo==='ingreso'?'selected':''}>Solo ingresos</option></select></label>
-      <div class="catfiltro"><label for="anCatSel">Categoría</label>
-        <div class="combo-in"><input type="search" id="anCatQ" data-in="anCatQ" value="${esc(a.catQ||'')}" placeholder="🔎 Buscar…" aria-label="Buscar categoría" aria-controls="anCatSel" autocomplete="off" spellcheck="false" enterkeyhint="search"><button type="button" class="combo-x" data-act="anCatQLimpiar" aria-label="Borrar búsqueda de categoría" ${a.catQ?'':'hidden'}>✕</button></div>
-        <select id="anCatSel" data-ch="an" data-k="cat">${opcionesCatAn(a.cat,a.catQ)}</select>
-        <p class="hint" id="anCatCnt" aria-live="polite">${textoCntCat(a.catQ)}</p></div>
+      <div class="catfiltro"><span class="lbl" id="anCatLbl">Categoría</span><button type="button" class="selbtn" data-act="anCatAbrir" aria-haspopup="dialog" aria-labelledby="anCatLbl anCatTxt"><span class="txt" id="anCatTxt">${esc(etiquetaCats(a))}</span><span aria-hidden="true">▾</span></button>${catsSel(a).length>1?`<p class="hint">${esc(catsSel(a).map(nombreCat).filter(Boolean).join(' · '))}</p>`:''}</div>
       <label>Etiqueta<select data-ch="an" data-k="etiqueta"><option value="">Todas</option>${etqs.map(t=>`<option value="${esc(t)}" ${a.etiqueta===t?'selected':''}>#${esc(t)}</option>`).join('')}</select></label>
       <label>Cuenta compartida<select data-ch="an" data-k="cuenta"><option value="">Todas / ninguna</option>${S.cuentas.map(c=>`<option value="${esc(c.id)}" ${a.cuenta===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></label>
       <label class="grow">Texto<input type="search" data-in="anQ" value="${esc(a.q)}" placeholder="Buscar en notas, categorías, etiquetas…" autocomplete="off"></label>
@@ -1450,28 +1460,36 @@ function filtroCats(q){
   }
   return {res,n,q:toks.length};
 }
-function opcionesCatAn(sel,q){
-  const {res}=filtroCats(q||''); const selC=sel?catDe(sel):null;
-  const op=(c,sub)=>`<option value="${esc(c.id)}" ${sel===c.id?'selected':''}>${sub?'&nbsp;&nbsp;&nbsp;↳ '+esc(c.nombre):esc(c.emoji+' '+c.nombre)}${c.oculta?' (oculta)':''}</option>`;
-  if(selC){ /* mantener visible la opción elegida aunque no coincida con la búsqueda */
-    const top=selC.padreId?catDe(selC.padreId):selC, L=res[top.tipo]; let g=L.find(x=>x.c.id===top.id);
-    if(!g){ g={c:top,subs:[],topOk:true}; L.push(g); L.sort((x,y)=>ordCat(x.c,y.c)); }
-    if(selC.padreId&&!g.subs.some(x=>x.id===selC.id)){ g.subs.push(selC); g.subs.sort(ordCat); }
-  }
-  const grp=(tipo,et)=>res[tipo].length?`<optgroup label="${et}">${res[tipo].map(g=>op(g.c,false)+g.subs.map(x=>op(x,true)).join('')).join('')}</optgroup>`:'';
-  const cuerpo=grp('gasto','Gastos')+grp('ingreso','Ingresos');
-  return `<option value="">Todas</option>`+(cuerpo||'<option value="" disabled>Ninguna categoría coincide</option>');
+/* Selección de una o varias categorías (en una variable; compatible con el formato anterior de una sola) */
+const catsSel=an=>Array.isArray(an.cats)?an.cats:(an.cat?[an.cat]:[]);
+function nombreCat(id){ const c=catDe(id); if(!c) return ''; const p=c.padreId?catDe(c.padreId):null; return c.emoji+' '+(p?p.nombre+' › ':'')+c.nombre; }
+function etiquetaCats(an){ const v=catsSel(an).filter(id=>catDe(id)); return !v.length?'Todas':v.length===1?nombreCat(v[0]):`${v.length} categorías`; }
+/* Menú de categorías con buscador y casillas (reemplaza el menú del teléfono, que no permite buscar ni marcar varias) */
+function abrirSelectorCats(){
+  const sel=new Set(catsSel(S.an).filter(id=>catDe(id))); let q='';
+  const fila=(c,sub)=>`<li><label class="opt${sub?' sub':''}"><span class="grow">${sub?'↳ '+esc(c.nombre):esc(c.emoji+' '+c.nombre)}${c.oculta?' <small class="muted">(oculta)</small>':''}</span><input type="checkbox" value="${esc(c.id)}" ${sel.has(c.id)?'checked':''}></label></li>`;
+  const resumen=d=>{ const n=sel.size;
+    $('#scRes',d).textContent=n?`${n} seleccionada${n>1?'s':''}: `+[...sel].map(nombreCat).join(' · '):'Ninguna marcada: se analizan todas las categorías.';
+    $('#scAplicar',d).textContent=n?`Aplicar (${n})`:'Aplicar'; const t=$('#scTodas',d); if(t) t.checked=!n; };
+  const pintar=d=>{ const {res}=filtroCats(q); let h=q?'':`<li><label class="opt"><span class="grow"><b>Todas</b></span><input type="checkbox" id="scTodas" ${sel.size?'':'checked'}></label></li>`;
+    for(const [tipo,et] of [['gasto','Gastos'],['ingreso','Ingresos']]) if(res[tipo].length) h+=`<li class="grp" aria-hidden="true">${et}</li>`+res[tipo].map(g=>fila(g.c,false)+g.subs.map(x=>fila(x,true)).join('')).join('');
+    if(!res.gasto.length&&!res.ingreso.length) h+=`<li class="vacio">Ninguna categoría coincide con «${esc(q)}».</li>`;
+    $('#scList',d).innerHTML=h; resumen(d); };
+  modal({titulo:'Categorías',clase:'selcat',
+    cuerpo:`<div class="sc-top"><div class="combo-in"><input type="search" id="scQ" placeholder="🔎 Buscar categoría…" aria-label="Buscar categoría" aria-controls="scList" autocomplete="off" spellcheck="false" enterkeyhint="search"><button type="button" class="combo-x" id="scX" aria-label="Borrar búsqueda" hidden>✕</button></div><p class="hint" id="scRes" aria-live="polite"></p></div><ul id="scList" class="sc-list" aria-label="Lista de categorías"></ul>`,
+    botones:[{t:'Limpiar',izq:true,fn:d=>{ sel.clear(); pintar(d); return false; }},{t:'Cancelar',fn:()=>true},
+      {t:'Aplicar',cls:'pri',id:'scAplicar',fn:()=>{ S.an.cats=[...sel]; delete S.an.cat; S.an.sel=null; S.an.detLim=50; VISTAS.analisis(); return true; }}],
+    alAbrir:d=>{
+      pintar(d); const inp=$('#scQ',d), x=$('#scX',d);
+      inp.addEventListener('input',()=>{ q=inp.value.trim(); x.hidden=!inp.value; pintar(d); $('.m-b',d).scrollTop=0; });
+      inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } });
+      x.addEventListener('click',()=>{ inp.value=''; q=''; x.hidden=true; pintar(d); inp.focus(); });
+      $('#scList',d).addEventListener('change',e=>{ const cb=e.target; if(cb.type!=='checkbox') return;
+        if(cb.id==='scTodas'){ if(cb.checked){ sel.clear(); pintar(d); } else cb.checked=!sel.size; return; }
+        if(cb.checked) sel.add(cb.value); else sel.delete(cb.value); resumen(d); });
+    }});
 }
-function textoCntCat(q){ if(!q||!q.trim()) return ''; const {n}=filtroCats(q); return n?`${n} coincidencia${n===1?'':'s'}: abre la lista para elegir.`:'Ninguna categoría coincide con la búsqueda.'; }
-function refrescarListaCat(){
-  const sel=$('#anCatSel'); if(!sel) return;
-  sel.innerHTML=opcionesCatAn(S.an.cat,S.an.catQ); sel.value=S.an.cat||'';
-  const x=$('#anCatQ')&&$('#anCatQ').parentElement.querySelector('.combo-x'); if(x) x.hidden=!S.an.catQ;
-  const c=$('#anCatCnt'); if(c) c.textContent=textoCntCat(S.an.catQ);
-}
-IN.anCatQ=debounce(t=>{ S.an.catQ=t.value; refrescarListaCat(); },120);
-main.addEventListener('keydown',e=>{ if(e.target.id==='anCatQ'&&e.key==='Enter'){ e.preventDefault(); const sel=$('#anCatSel'); try{ sel.showPicker(); }catch(_){ sel.focus(); } } });
-ACT.anCatQLimpiar=()=>{ S.an.catQ=''; const q=$('#anCatQ'); if(q){ q.value=''; q.focus(); } refrescarListaCat(); };
+ACT.anCatAbrir=()=>abrirSelectorCats();
 function pintarAnalisis(){
   const t0=performance.now(); const A=calcAnalisis(); const a=S.an; const box=$('#anRes'); if(!box) return;
   const mons=A.cons?[A.cons]:a.moneda==='AMBAS'?MONEDAS:[a.moneda];
@@ -1521,7 +1539,7 @@ IN.anQ=debounce(t=>{ S.an.q=t.value; S.an.sel=null; pintarAnalisis(); },200);
 ACT.anSel=b=>{ const k={mon:b.dataset.mon,key:b.dataset.key,tipo:b.dataset.tipo}; S.an.sel=(S.an.sel&&S.an.sel.mon===k.mon&&S.an.sel.key===k.key)?null:k; S.an.detLim=50; pintarAnalisis(); };
 ACT.anSelQuitar=()=>{ S.an.sel=null; pintarAnalisis(); };
 ACT.anMas=()=>{ S.an.detLim+=300; pintarAnalisis(); };
-ACT.anLimpiar=()=>{ S.an={rango:'mes',desde:'',hasta:'',tipo:'todos',cat:'',moneda:'AMBAS',etiqueta:'',cuenta:'',q:'',sel:null,detLim:50}; VISTAS.analisis(); };
+ACT.anLimpiar=()=>{ S.an={rango:'mes',desde:'',hasta:'',tipo:'todos',cats:[],moneda:'AMBAS',etiqueta:'',cuenta:'',q:'',sel:null,detLim:50}; VISTAS.analisis(); };
 
 /* Globo con el valor del gráfico: aparece al tocar, se oculta solo o al tocar fuera */
 const tipEl=document.createElement('div'); tipEl.className='tip'; tipEl.setAttribute('role','status'); tipEl.hidden=true; document.body.appendChild(tipEl);
@@ -1557,7 +1575,7 @@ function filtrosTexto(A){
   f.push('Rango: '+(A.d||A.h?(A.d?fmtFecha(A.d):'inicio')+' – '+(A.h?fmtFecha(A.h):'hoy'):'todo el historial'));
   f.push('Moneda: '+VISTAS_MON[a.moneda]+(A.cons?` (tasa predeterminada US$ 1 = C$ ${fmtTasa(tasaDefecto())})`:''));
   if(a.tipo!=='todos') f.push('Tipo: '+(a.tipo==='gasto'?'gastos':'ingresos'));
-  if(a.cat){ const c=catDe(a.cat); if(c) f.push('Categoría: '+c.nombre); }
+  { const v=catsSel(a).map(nombreCat).filter(Boolean); if(v.length) f.push((v.length>1?'Categorías: ':'Categoría: ')+v.join(', ')); }
   if(a.etiqueta) f.push('Etiqueta: #'+a.etiqueta);
   if(a.cuenta){ const c=S.cuentas.find(x=>x.id===a.cuenta); if(c) f.push('Cuenta compartida: '+c.nombre); }
   if(a.q) f.push('Texto: "'+a.q+'"');
